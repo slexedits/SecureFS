@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SecureFS</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --bg:        #080c10;
+  --bg2:       #0d1218;
+  --bg3:       #111820;
+  --border:    #1e2a38;
+  --border2:   #2a3a50;
+  --accent:    #00e5ff;
+  --accent2:   #0097b2;
+  --accent-dim:#003d4d;
+  --green:     #00ff9d;
+  --green-dim: #003322;
+  --red:       #ff4c6a;
+  --red-dim:   #3a0010;
+  --amber:     #ffb300;
+  --amber-dim: #332200;
+  --purple:    #b57aff;
+  --purple-dim:#1e0a3a;
+  --text:      #c8d8e8;
+  --text2:     #6a8aaa;
+  --text3:     #3a5570;
+  --mono:      'JetBrains Mono', monospace;
+  --sans:      'Space Grotesk', sans-serif;
+  --r:         6px;
+  --r2:        10px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  min-height: 100vh;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0,229,255,0.07) 0%, transparent 60%),
+    repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(0,229,255,0.025) 39px, rgba(0,229,255,0.025) 40px),
+    repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(0,229,255,0.015) 39px, rgba(0,229,255,0.015) 40px);
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+/* ── Topbar ── */
+#topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 20px;
+  background: rgba(8,12,16,0.95);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(8px);
+  position: sticky; top: 0; z-index: 50;
+}
+.logo-wrap { display: flex; align-items: center; gap: 10px; }
+.logo-icon {
+  width: 30px; height: 30px;
+  background: linear-gradient(135deg, var(--accent-dim), var(--bg3));
+  border: 1px solid var(--accent2);
+  border-radius: var(--r);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  box-shadow: 0 0 10px rgba(0,229,255,0.15);
+}
+.logo-text {
+  font-family: var(--sans);
+  font-weight: 700;
+  font-size: 15px;
+  color: #fff;
+  letter-spacing: -0.01em;
+}
+.logo-text span { color: var(--accent); }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+#current-user-label { font-size: 12px; color: var(--text2); }
+
+/* ── Badges ── */
+.badge {
+  font-size: 10px; font-weight: 600; padding: 2px 8px;
+  border-radius: 20px; letter-spacing: 0.08em; text-transform: uppercase;
+  font-family: var(--mono);
+}
+.badge-admin  { background: var(--purple-dim); color: var(--purple); border: 1px solid rgba(181,122,255,0.3); }
+.badge-user   { background: var(--green-dim);  color: var(--green);  border: 1px solid rgba(0,255,157,0.3); }
+.badge-guest  { background: var(--amber-dim);  color: var(--amber);  border: 1px solid rgba(255,179,0,0.3); }
+
+/* ── Buttons ── */
+.btn {
+  padding: 6px 14px;
+  border-radius: var(--r);
+  border: 1px solid var(--border2);
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 12px;
+  cursor: pointer;
+  color: var(--text2);
+  transition: all 0.15s;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+}
+.btn:hover { background: var(--bg3); border-color: var(--accent2); color: var(--accent); }
+.btn-primary {
+  background: rgba(0,229,255,0.08);
+  border-color: var(--accent2);
+  color: var(--accent);
+}
+.btn-primary:hover { background: rgba(0,229,255,0.18); box-shadow: 0 0 12px rgba(0,229,255,0.15); }
+.btn-danger { color: var(--red); border-color: rgba(255,76,106,0.3); }
+.btn-danger:hover { background: var(--red-dim); border-color: var(--red); }
+.btn-sm { padding: 4px 10px; font-size: 11px; }
+
+/* ── Inputs ── */
+.input-sm {
+  flex: 1; min-width: 80px;
+  padding: 7px 10px;
+  border-radius: var(--r);
+  border: 1px solid var(--border2);
+  background: var(--bg2);
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.input-sm::placeholder { color: var(--text3); }
+.input-sm:focus { border-color: var(--accent2); box-shadow: 0 0 0 3px rgba(0,229,255,0.08); }
+select.input-sm { cursor: pointer; }
+select.input-sm option { background: var(--bg2); }
+
+/* ── Panels ── */
+.panel {
+  background: rgba(13,18,24,0.8);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: 18px;
+  margin-bottom: 14px;
+  backdrop-filter: blur(4px);
+}
+.panel-title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text3);
+  margin-bottom: 14px;
+  display: flex; align-items: center; gap: 6px;
+}
+.panel-title::before {
+  content: '';
+  display: inline-block;
+  width: 3px; height: 12px;
+  background: var(--accent);
+  border-radius: 2px;
+  opacity: 0.7;
+}
+
+/* ── Main layout ── */
+#app { max-width: 860px; margin: 0 auto; padding: 20px 16px 40px; }
+
+/* ── Login ── */
+.login-wrap {
+  max-width: 340px;
+  margin: 60px auto 0;
+}
+.login-header { text-align: center; margin-bottom: 28px; }
+.login-header h1 {
+  font-family: var(--sans);
+  font-size: 26px; font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.02em;
+  margin-bottom: 6px;
+}
+.login-header p { color: var(--text2); font-size: 12px; }
+.login-header .lock-glyph {
+  font-size: 36px; margin-bottom: 12px;
+  filter: drop-shadow(0 0 12px rgba(0,229,255,0.5));
+}
+.demo-users {
+  margin-top: 18px;
+  padding: 12px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  font-size: 11px;
+  color: var(--text3);
+  line-height: 1.9;
+}
+.demo-users span { color: var(--text2); }
+.demo-users .role-tag {
+  display: inline-block;
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+/* ── Tabs ── */
+.tab-row {
+  display: flex; gap: 4px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  background: var(--bg2);
+  padding: 4px;
+  border-radius: var(--r2);
+  border: 1px solid var(--border);
+}
+.tab {
+  padding: 7px 16px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 12px;
+  font-family: var(--mono);
+  color: var(--text2);
+  transition: all 0.15s;
+  letter-spacing: 0.04em;
+}
+.tab:hover:not(.active) { color: var(--text); background: rgba(255,255,255,0.04); }
+.tab.active {
+  background: rgba(0,229,255,0.1);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px rgba(0,229,255,0.25);
+}
+
+/* ── File Grid ── */
+.file-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.file-card {
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: 14px 10px 10px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.18s;
+  position: relative;
+  background: var(--bg2);
+  overflow: hidden;
+}
+.file-card::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(0,229,255,0.04) 0%, transparent 60%);
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+.file-card:hover { border-color: var(--accent2); transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,229,255,0.1); }
+.file-card:hover::after { opacity: 1; }
+.file-card.locked { opacity: 0.4; cursor: not-allowed; filter: grayscale(0.5); }
+.file-card.locked:hover { transform: none; box-shadow: none; }
+.file-icon { font-size: 26px; margin-bottom: 6px; display: block; position: relative; z-index: 1; }
+.file-name { font-size: 11px; color: var(--text); word-break: break-all; font-weight: 500; position: relative; z-index: 1; }
+.file-meta { font-size: 10px; color: var(--text3); margin-top: 3px; position: relative; z-index: 1; }
+.lock-glyph-sm { position: absolute; top: 6px; right: 6px; font-size: 10px; color: var(--text3); }
+
+/* ── Tags ── */
+.tag { font-size: 9px; padding: 2px 6px; border-radius: 3px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.tag-enc    { background: var(--purple-dim); color: var(--purple); border: 1px solid rgba(181,122,255,0.2); }
+.tag-pub    { background: var(--green-dim);  color: var(--green);  border: 1px solid rgba(0,255,157,0.2); }
+.tag-perm   { background: var(--amber-dim);  color: var(--amber);  border: 1px solid rgba(255,179,0,0.2); }
+
+/* ── Row ── */
+.row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+
+/* ── Viewer ── */
+.viewer {
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: var(--r);
+  padding: 14px;
+  font-family: var(--mono);
+  font-size: 12px;
+  min-height: 80px;
+  color: var(--green);
+  white-space: pre-wrap;
+  word-break: break-all;
+  margin-top: 10px;
+  position: relative;
+  line-height: 1.6;
+}
+.viewer::before {
+  content: '> ';
+  color: var(--accent);
+  opacity: 0.5;
+}
+.viewer-title {
+  font-size: 11px; color: var(--accent); font-weight: 600;
+  margin-top: 14px; margin-bottom: 4px; letter-spacing: 0.05em;
+  display: flex; align-items: center; gap: 6px;
+}
+.viewer-actions { margin-top: 8px; display: flex; gap: 6px; }
+
+/* ── Log ── */
+.log-list {
+  font-size: 11px;
+  font-family: var(--mono);
+  max-height: 220px;
+  overflow-y: auto;
+}
+.log-entry {
+  display: grid;
+  grid-template-columns: 58px 72px 82px 42px 1fr;
+  gap: 6px;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(30,42,56,0.6);
+  align-items: center;
+}
+.log-entry:last-child { border-bottom: none; }
+.log-time   { color: var(--text3); }
+.log-user   { color: var(--text2); }
+.log-action { color: var(--accent2); }
+.log-ok     { color: var(--green); }
+.log-fail   { color: var(--red); }
+.log-warn   { color: var(--amber); }
+.log-detail { color: var(--text3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Perms ── */
+.perm-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(30,42,56,0.6);
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.perm-row:last-child { border-bottom: none; }
+.perm-name { font-size: 12px; color: var(--text); }
+.perm-owner { font-size: 11px; color: var(--text3); }
+.perm-toggle { display: flex; gap: 4px; flex-wrap: wrap; }
+.perm-btn {
+  padding: 3px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--border2);
+  font-size: 10px; cursor: pointer;
+  background: transparent;
+  font-family: var(--mono);
+  color: var(--text3);
+  transition: all 0.12s;
+  letter-spacing: 0.04em;
+}
+.perm-btn:hover { border-color: var(--accent2); color: var(--accent); }
+.perm-btn.on  { background: var(--green-dim); color: var(--green); border-color: rgba(0,255,157,0.4); }
+.perm-btn.on-enc { background: var(--purple-dim); color: var(--purple); border-color: rgba(181,122,255,0.4); }
+
+/* ── Admin stats ── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.stat-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: 14px 12px;
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+}
+.stat-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
+.stat-num { font-size: 28px; font-weight: 700; color: #fff; font-family: var(--sans); line-height: 1; }
+
+/* ── User rows ── */
+.user-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(30,42,56,0.6);
+  flex-wrap: wrap;
+}
+.user-row:last-child { border-bottom: none; }
+.user-avatar {
+  width: 30px; height: 30px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700;
+  background: linear-gradient(135deg, var(--accent-dim), var(--bg3));
+  border: 1px solid var(--accent2);
+  color: var(--accent); flex-shrink: 0;
+  font-family: var(--sans);
+}
+.user-name { flex: 1; font-size: 13px; color: var(--text); }
+.user-id { font-size: 10px; color: var(--text3); }
+
+/* ── Modal ── */
+#modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(4px);
+  align-items: center; justify-content: center;
+  z-index: 100;
+}
+#modal-overlay.open { display: flex; }
+.modal {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: var(--r2);
+  padding: 24px;
+  min-width: 280px; max-width: 360px; width: 90%;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.7), 0 0 0 1px rgba(0,229,255,0.05);
+  animation: modal-in 0.18s ease;
+}
+@keyframes modal-in { from { opacity:0; transform: translateY(-10px) scale(0.97); } to { opacity:1; transform: none; } }
+.modal h3 { font-family: var(--sans); font-size: 15px; font-weight: 600; margin-bottom: 14px; color: #fff; }
+.modal-icon { font-size: 28px; margin-bottom: 10px; display: block; }
+
+/* ── Responsive ── */
+@media (max-width: 540px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .log-entry { grid-template-columns: 50px 60px 70px 36px 1fr; font-size: 10px; gap: 4px; }
+}
+
+/* ── Animations ── */
+@keyframes fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.panel { animation: fade-in 0.25s ease; }
+
+/* ── Divider label ── */
+.divider {
+  display: flex; align-items: center; gap: 10px;
+  margin: 14px 0 10px;
+  font-size: 10px; text-transform: uppercase;
+  letter-spacing: 0.1em; color: var(--text3);
+}
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ── Checkbox ── */
+label.enc-label {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--text2); cursor: pointer;
+  white-space: nowrap; user-select: none;
+}
+label.enc-label input[type=checkbox] { accent-color: var(--accent); width: 13px; height: 13px; }
+
+/* ── Error/success messages ── */
+.msg-err  { font-size: 11px; color: var(--red);   margin-top: 6px; }
+.msg-ok   { font-size: 11px; color: var(--green); margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div class="logo-wrap">
+    <div class="logo-icon">🔒</div>
+    <span class="logo-text"><span>/</span> SecureFS</span>
+  </div>
+  <div class="topbar-right">
+    <span style="font-size:10px; color:var(--text3); font-family:var(--mono); letter-spacing:0.04em;">Created by <span style="color:var(--accent2);">Shushant Sharma</span> <span style="color:var(--text3);">(23MIM10141)</span></span>
+    <span id="role-badge" class="badge badge-user" style="display:none"></span>
+    <span id="current-user-label"></span>
+    <button class="btn btn-sm" id="logout-btn" style="display:none;" onclick="logout()">⏏ logout</button>
+  </div>
+</div>
+
+<div id="app">
+
+  <!-- LOGIN -->
+  <div id="login-section" class="login-wrap">
+    <div class="login-header">
+      <div class="lock-glyph">🛡️</div>
+      <h1>Authentication</h1>
+      <p>Secure file system access portal</p>
+    </div>
+    <div class="panel">
+      <div class="panel-title">credentials</div>
+      <div class="row"><input class="input-sm" id="login-user" placeholder="username" autocomplete="off" /></div>
+      <div class="row"><input class="input-sm" id="login-pass" placeholder="password" type="password" /></div>
+      <button class="btn btn-primary" style="width:100%; margin-top:4px;" onclick="doLogin()">→ authenticate</button>
+      <div id="login-err" class="msg-err"></div>
+    </div>
+    <div class="demo-users">
+      <div style="color:var(--text2); margin-bottom:4px; letter-spacing:0.06em; font-size:10px; text-transform:uppercase;">Demo Accounts</div>
+      <div><span>admin</span> / admin123 <span class="role-tag badge badge-admin">admin</span></div>
+      <div><span>shushant</span> / shushant123 <span class="role-tag badge badge-user">user</span></div>
+      <div><span>guest</span> / guest123 <span class="role-tag badge badge-guest">guest</span></div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main-section" style="display:none;">
+    <div class="tab-row" id="tab-row"></div>
+
+    <!-- FILES TAB -->
+    <div id="tab-files" class="panel" style="display:none;">
+      <div class="panel-title">file storage</div>
+      <div class="row">
+        <input class="input-sm" id="new-file-name" placeholder="filename.txt" />
+        <input class="input-sm" id="new-file-content" placeholder="file content…" />
+        <select class="input-sm" id="new-file-perm" style="flex:0 0 100px;">
+          <option value="rw">read-write</option>
+          <option value="r">read-only</option>
+          <option value="private">private</option>
+        </select>
+        <label class="enc-label"><input type="checkbox" id="new-file-enc" /> encrypt</label>
+        <button class="btn btn-primary" onclick="createFile()">+ create</button>
+      </div>
+      <div class="file-grid" id="file-grid"></div>
+      <div id="file-viewer-section" style="display:none;">
+        <div class="viewer-title" id="viewer-title">📄 file content</div>
+        <div class="viewer" id="file-viewer"></div>
+        <div class="viewer-actions" id="viewer-actions"></div>
+      </div>
+    </div>
+
+    <!-- PERMS TAB -->
+    <div id="tab-perms" class="panel" style="display:none;">
+      <div class="panel-title">permissions manager</div>
+      <div id="perms-list"></div>
+    </div>
+
+    <!-- LOGS TAB -->
+    <div id="tab-logs" class="panel" style="display:none;">
+      <div class="panel-title">audit log</div>
+      <div class="log-list" id="log-list"></div>
+    </div>
+
+    <!-- ADMIN TAB -->
+    <div id="tab-admin" class="panel" style="display:none;">
+      <div class="panel-title">admin dashboard</div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">users</div><div class="stat-num" id="stat-users">0</div></div>
+        <div class="stat-card"><div class="stat-label">files</div><div class="stat-num" id="stat-files">0</div></div>
+        <div class="stat-card"><div class="stat-label">log events</div><div class="stat-num" id="stat-logs">0</div></div>
+        <div class="stat-card"><div class="stat-label">encrypted</div><div class="stat-num" id="stat-enc">0</div></div>
+      </div>
+
+      <div class="divider">users</div>
+      <div id="admin-users"></div>
+
+      <div class="divider">add user</div>
+      <div class="row">
+        <input class="input-sm" id="new-uname" placeholder="username" />
+        <input class="input-sm" id="new-upass" placeholder="password" type="password" />
+        <select class="input-sm" id="new-urole" style="flex:0 0 90px;">
+          <option value="user">user</option>
+          <option value="admin">admin</option>
+          <option value="guest">guest</option>
+        </select>
+        <button class="btn btn-primary" onclick="addUser()">+ add</button>
+      </div>
+      <div id="admin-msg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="modal-overlay" onclick="closeModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <span class="modal-icon">🔑</span>
+    <h3 id="modal-title">Enter Decryption Key</h3>
+    <input class="input-sm" id="modal-key" placeholder="encryption key" type="password" style="width:100%; margin-bottom:12px;" />
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-primary" onclick="confirmModal()" style="flex:1;">confirm</button>
+      <button class="btn" onclick="closeModal()">cancel</button>
+    </div>
+    <div id="modal-err" class="msg-err"></div>
+  </div>
+</div>
+
+<script>
+const USERS = [
+  { id:1, name:'admin',    pass:'admin123',    role:'admin' },
+  { id:2, name:'shushant', pass:'shushant123', role:'user'  },
+  { id:3, name:'guest',    pass:'guest123',    role:'guest' }
+];
+const FILES = [
+  { id:1, name:'readme.txt',   content:'Welcome to SecureFS!',          owner:'admin', perm:'rw',      encrypted:false, key:null },
+  { id:2, name:'secrets.enc',  content:'top_secret_data_XJ9',           owner:'admin', perm:'private',  encrypted:true,  key:'admin123' },
+  { id:3, name:'notes.txt',    content:'Shushant personal notes here.',     owner:'shushant', perm:'r',        encrypted:false, key:null },
+  { id:4, name:'vault.enc',    content:'shushant_vault_contents_42',        owner:'shushant', perm:'private',  encrypted:true,  key:'shushant123' }
+];
+const LOGS = [];
+let currentUser = null;
+let modalCallback = null;
+let nextFileId = 10;
+let nextUserId = 10;
+
+function ts() {
+  const d = new Date();
+  return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0')+':'+d.getSeconds().toString().padStart(2,'0');
+}
+function log(action, target, status, detail='') {
+  LOGS.unshift({ time:ts(), user:currentUser?currentUser.name:'anon', action, target, status, detail });
+  if (LOGS.length > 50) LOGS.pop();
+  renderLogs(); updateStats();
+}
+function simpleEncrypt(text, key) {
+  let out='';
+  for (let i=0;i<text.length;i++) out+=String.fromCharCode(text.charCodeAt(i)^key.charCodeAt(i%key.length));
+  return btoa(out);
+}
+function simpleDecrypt(enc, key) {
+  try {
+    const raw=atob(enc); let out='';
+    for (let i=0;i<raw.length;i++) out+=String.fromCharCode(raw.charCodeAt(i)^key.charCodeAt(i%key.length));
+    return out;
+  } catch(e) { return null; }
+}
+function canRead(file) {
+  if (!currentUser) return false;
+  if (currentUser.role==='admin') return true;
+  if (file.owner===currentUser.name) return true;
+  if (file.perm==='private') return false;
+  return true;
+}
+function canWrite(file) {
+  if (!currentUser) return false;
+  if (currentUser.role==='admin') return true;
+  if (file.owner===currentUser.name && file.perm==='rw') return true;
+  return false;
+}
+
+function doLogin() {
+  const u = document.getElementById('login-user').value.trim();
+  const p = document.getElementById('login-pass').value;
+  const found = USERS.find(x=>x.name===u && x.pass===p);
+  if (!found) {
+    document.getElementById('login-err').textContent='⚠ invalid credentials';
+    LOGS.unshift({time:ts(),user:u||'?',action:'login',target:'system',status:'fail',detail:'bad credentials'});
+    renderLogs(); updateStats(); return;
+  }
+  currentUser = found;
+  log('login','system','ok');
+  showMain();
+}
+function logout() {
+  log('logout','system','ok');
+  currentUser = null;
+  document.getElementById('login-section').style.display='';
+  document.getElementById('main-section').style.display='none';
+  document.getElementById('logout-btn').style.display='none';
+  document.getElementById('role-badge').style.display='none';
+  document.getElementById('current-user-label').textContent='';
+  document.getElementById('login-user').value='';
+  document.getElementById('login-pass').value='';
+  document.getElementById('login-err').textContent='';
+}
+function showMain() {
+  document.getElementById('login-section').style.display='none';
+  document.getElementById('main-section').style.display='';
+  const badge = document.getElementById('role-badge');
+  badge.textContent = currentUser.role;
+  badge.className = 'badge badge-'+currentUser.role;
+  badge.style.display='';
+  document.getElementById('logout-btn').style.display='';
+  document.getElementById('current-user-label').textContent = currentUser.name;
+  buildTabs(); activateTab('files');
+}
+function buildTabs() {
+  const tabs = ['files','perms','logs'];
+  if (currentUser.role==='admin') tabs.push('admin');
+  const icons = {files:'📂', perms:'🔐', logs:'📋', admin:'⚙️'};
+  document.getElementById('tab-row').innerHTML = tabs.map(t=>
+    `<button class="tab" id="t-${t}" onclick="activateTab('${t}')">${icons[t]} ${t}</button>`
+  ).join('');
+}
+function activateTab(name) {
+  ['files','perms','logs','admin'].forEach(t=>{
+    const el=document.getElementById('tab-'+t);
+    const btn=document.getElementById('t-'+t);
+    if (el) el.style.display='none';
+    if (btn) btn.classList.remove('active');
+  });
+  const el=document.getElementById('tab-'+name);
+  const btn=document.getElementById('t-'+name);
+  if (el) { el.style.display=''; renderTab(name); }
+  if (btn) btn.classList.add('active');
+}
+function renderTab(name) {
+  if (name==='files') renderFiles();
+  if (name==='perms') renderPerms();
+  if (name==='logs')  renderLogs();
+  if (name==='admin') renderAdmin();
+}
+
+function renderFiles() {
+  const grid = document.getElementById('file-grid');
+  const icons = {txt:'📄',enc:'🔐',md:'📝',pdf:'📕',json:'📦',log:'📋'};
+  const ext = f => f.name.split('.').pop();
+  grid.innerHTML = FILES.map(f=>{
+    const readable = canRead(f);
+    const icon = f.encrypted ? '🔐' : (icons[ext(f)]||'📄');
+    const locked = !readable ? 'locked' : '';
+    const encTag = f.encrypted
+      ? '<span class="tag tag-enc">enc</span>'
+      : '<span class="tag tag-pub">plain</span>';
+    const permTag = `<span class="tag tag-perm" style="margin-left:3px;">${f.perm}</span>`;
+    return `<div class="file-card ${locked}" onclick="openFile(${f.id})">
+      ${!readable ? '<span class="lock-glyph-sm">🔒</span>' : ''}
+      <span class="file-icon">${icon}</span>
+      <div class="file-name">${f.name}</div>
+      <div class="file-meta">${f.owner}</div>
+      <div style="margin-top:5px; display:flex; justify-content:center; gap:3px; flex-wrap:wrap;">${encTag}${permTag}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('file-viewer-section').style.display='none';
+}
+
+function openFile(id) {
+  const f = FILES.find(x=>x.id===id);
+  if (!f) return;
+  if (!canRead(f)) {
+    log('read',f.name,'fail','permission denied');
+    showViewer(`[access denied]\ncannot read "${f.name}"`, '⛔ ' + f.name, null, false); return;
+  }
+  if (f.encrypted) {
+    openModal(`Decrypt: ${f.name}`, key=>{
+      const dec = simpleDecrypt(f.content, key);
+      if (dec===null||dec!==f._raw) { log('decrypt',f.name,'fail','wrong key'); return false; }
+      log('decrypt',f.name,'ok');
+      showViewer(`[decrypted]\n${dec}`, '🔓 ' + f.name, f, true); return true;
+    });
+  } else {
+    log('read',f.name,'ok');
+    showViewer(f.content, '📄 ' + f.name, f, false);
+  }
+}
+function showViewer(text, title, file, decrypted) {
+  document.getElementById('viewer-title').textContent = title;
+  document.getElementById('file-viewer').textContent = text;
+  const acts = document.getElementById('viewer-actions');
+  acts.innerHTML = '';
+  if (file && canWrite(file)) {
+    const btn = document.createElement('button');
+    btn.className='btn btn-primary btn-sm'; btn.textContent='✏ edit';
+    btn.onclick = ()=>editFile(file, decrypted ? text.replace('[decrypted]\n','') : null);
+    acts.appendChild(btn);
+    const del = document.createElement('button');
+    del.className='btn btn-danger btn-sm'; del.textContent='🗑 delete';
+    del.onclick = ()=>deleteFile(file.id);
+    acts.appendChild(del);
+  }
+  document.getElementById('file-viewer-section').style.display='';
+}
+function editFile(file, decContent) {
+  const newContent = prompt(`edit "${file.name}":`, decContent||file.content);
+  if (newContent===null) return;
+  if (file.encrypted) { file._raw=newContent; file.content=simpleEncrypt(newContent,file.key); }
+  else file.content=newContent;
+  log('write',file.name,'ok');
+  showViewer(file.encrypted?`[decrypted]\n${newContent}`:newContent, (file.encrypted?'🔓 ':'📄 ')+file.name, file, file.encrypted);
+}
+function deleteFile(id) {
+  const i=FILES.findIndex(x=>x.id===id);
+  if (i<0) return;
+  const f=FILES[i];
+  if (!canWrite(f)&&currentUser.role!=='admin') { log('delete',f.name,'fail','permission denied'); return; }
+  FILES.splice(i,1);
+  log('delete',f.name,'ok');
+  document.getElementById('file-viewer-section').style.display='none';
+  renderFiles();
+}
+function createFile() {
+  const name=document.getElementById('new-file-name').value.trim();
+  const content=document.getElementById('new-file-content').value;
+  const perm=document.getElementById('new-file-perm').value;
+  const enc=document.getElementById('new-file-enc').checked;
+  if (!name) return;
+  if (currentUser.role==='guest') { log('create',name,'fail','guests cannot create files'); return; }
+  const f={id:nextFileId++,name,owner:currentUser.name,perm,encrypted:enc,key:null,_raw:content};
+  if (enc) { f.key=currentUser.pass; f.content=simpleEncrypt(content,f.key); }
+  else f.content=content;
+  FILES.push(f);
+  log('create',name,'ok',enc?'encrypted':'plain');
+  document.getElementById('new-file-name').value='';
+  document.getElementById('new-file-content').value='';
+  document.getElementById('new-file-enc').checked=false;
+  renderFiles(); updateStats();
+}
+
+function renderPerms() {
+  const list=document.getElementById('perms-list');
+  const viewable=currentUser.role==='admin' ? FILES : FILES.filter(f=>f.owner===currentUser.name);
+  if (!viewable.length) { list.innerHTML='<div style="color:var(--text3); font-size:12px;">no files to manage</div>'; return; }
+  list.innerHTML=viewable.map(f=>{
+    const perms=['rw','r','private'];
+    const toggles=perms.map(p=>`<button class="perm-btn ${f.perm===p?'on':''}" onclick="setPerm(${f.id},'${p}')">${p}</button>`).join('');
+    const encBtn=`<button class="perm-btn ${f.encrypted?'on-enc':''}" onclick="toggleEnc(${f.id})">${f.encrypted?'🔐 enc:on':'enc:off'}</button>`;
+    return `<div class="perm-row">
+      <div>
+        <div class="perm-name">${f.name}</div>
+        <div class="perm-owner">owner: ${f.owner}</div>
+      </div>
+      <div class="perm-toggle">${toggles} ${encBtn}</div>
+    </div>`;
+  }).join('');
+}
+function setPerm(id,perm) {
+  const f=FILES.find(x=>x.id===id); if (!f) return;
+  f.perm=perm; log('chmod',f.name,'ok',`perm=${perm}`); renderPerms();
+}
+function toggleEnc(id) {
+  const f=FILES.find(x=>x.id===id); if (!f) return;
+  if (f.encrypted) {
+    f._raw=simpleDecrypt(f.content,f.key); f.content=f._raw;
+    f.encrypted=false; f.key=null;
+    log('decrypt',f.name,'ok','encryption removed');
+  } else {
+    f.key=currentUser.pass; f._raw=f.content;
+    f.content=simpleEncrypt(f.content,f.key); f.encrypted=true;
+    log('encrypt',f.name,'ok');
+  }
+  renderPerms(); renderFiles();
+}
+
+function renderLogs() {
+  const list=document.getElementById('log-list'); if (!list) return;
+  const show=currentUser&&currentUser.role==='admin' ? LOGS : LOGS.filter(l=>l.user===(currentUser?currentUser.name:''));
+  if (!show.length) { list.innerHTML='<div style="color:var(--text3); padding:6px 0; font-size:12px;">no log entries yet</div>'; return; }
+  list.innerHTML=show.map(l=>{
+    const cls=l.status==='ok'?'log-ok':l.status==='warn'?'log-warn':'log-fail';
+    return `<div class="log-entry">
+      <span class="log-time">${l.time}</span>
+      <span class="log-user">${l.user}</span>
+      <span class="log-action">${l.action}</span>
+      <span class="${cls}">${l.status}</span>
+      <span class="log-detail">${l.target}${l.detail?' · '+l.detail:''}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderAdmin() {
+  updateStats();
+  document.getElementById('admin-users').innerHTML=USERS.map(u=>`
+    <div class="user-row">
+      <div class="user-avatar">${u.name[0].toUpperCase()}</div>
+      <span class="user-name">${u.name}</span>
+      <span class="badge badge-${u.role}">${u.role}</span>
+      <span class="user-id">id:${u.id}</span>
+      ${u.name!=='admin'?`<button class="btn btn-danger btn-sm" onclick="removeUser(${u.id})">remove</button>`:''}
+    </div>`).join('');
+}
+function addUser() {
+  const name=document.getElementById('new-uname').value.trim();
+  const pass=document.getElementById('new-upass').value;
+  const role=document.getElementById('new-urole').value;
+  const msg=document.getElementById('admin-msg');
+  if (!name||!pass) { msg.className='msg-err'; msg.textContent='name and password required'; return; }
+  if (USERS.find(u=>u.name===name)) { msg.className='msg-err'; msg.textContent='user already exists'; return; }
+  USERS.push({id:nextUserId++,name,pass,role});
+  log('create-user',name,'ok',`role=${role}`);
+  msg.className='msg-ok'; msg.textContent=`✓ user "${name}" created`;
+  document.getElementById('new-uname').value='';
+  document.getElementById('new-upass').value='';
+  renderAdmin(); setTimeout(()=>{ msg.textContent=''; },2500);
+}
+function removeUser(id) {
+  const i=USERS.findIndex(u=>u.id===id); if (i<0) return;
+  const u=USERS[i]; USERS.splice(i,1);
+  log('delete-user',u.name,'ok'); renderAdmin();
+}
+function updateStats() {
+  const s1=document.getElementById('stat-users');
+  const s2=document.getElementById('stat-files');
+  const s3=document.getElementById('stat-logs');
+  const s4=document.getElementById('stat-enc');
+  if (s1) s1.textContent=USERS.length;
+  if (s2) s2.textContent=FILES.length;
+  if (s3) s3.textContent=LOGS.length;
+  if (s4) s4.textContent=FILES.filter(f=>f.encrypted).length;
+}
+
+function openModal(title, cb) {
+  document.getElementById('modal-title').textContent=title;
+  document.getElementById('modal-key').value='';
+  document.getElementById('modal-err').textContent='';
+  document.getElementById('modal-overlay').classList.add('open');
+  modalCallback=cb;
+  setTimeout(()=>document.getElementById('modal-key').focus(),50);
+}
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); modalCallback=null; }
+function confirmModal() {
+  const key=document.getElementById('modal-key').value;
+  if (modalCallback) {
+    const ok=modalCallback(key);
+    if (ok!==false) closeModal();
+    else document.getElementById('modal-err').textContent='⚠ wrong key — try again';
+  }
+}
+
+document.getElementById('modal-key').addEventListener('keydown', e=>{ if(e.key==='Enter') confirmModal(); });
+document.getElementById('login-pass').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+
+// Init encrypted files
+FILES.forEach(f=>{ if(f.encrypted&&f.key){ f._raw=f.content; f.content=simpleEncrypt(f.content,f.key); } });
+log('boot','system','ok','SecureFS initialized');
+</script>
+</body>
+</html>
